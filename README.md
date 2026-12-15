@@ -1,25 +1,36 @@
 # ha-protondrive
 
-Agent de sauvegarde Home Assistant vers Proton Drive.
+Home Assistant backup agent for Proton Drive.
 
-Les sauvegardes apparaissent comme une destination dans **Paramètres → Système →
-Sauvegardes**, et Home Assistant gère lui-même la rétention.
+Backups show up as a location in **Settings → System → Backups**, and Home
+Assistant handles retention itself.
 
-## Prérequis
+## Requirements
 
-Le service [protondrive-bridge](https://github.com/Aarklendoia/protondrive-bridge)
-doit tourner sur une machine joignable par Home Assistant. Il embarque la CLI
-Proton Drive, qui ne fonctionne pas dans l'image Alpine de Home Assistant.
+The [protondrive-bridge](https://github.com/Aarklendoia/protondrive-bridge)
+service must run on a machine Home Assistant can reach. It ships the Proton
+Drive CLI, which does not run in Home Assistant's Alpine image.
 
 ## Installation
 
-1. HACS → Dépôts personnalisés → `https://github.com/Aarklendoia/ha-protondrive` (Intégration).
-2. Installer **Proton Drive**, redémarrer Home Assistant.
-3. Ajouter l'intégration, renseigner l'URL du service et son jeton.
-4. Dans les réglages de sauvegarde automatique, cocher **Proton Drive**.
+1. HACS → Custom repositories → `https://github.com/Aarklendoia/ha-protondrive` (Integration).
+2. Install **Proton Drive**, restart Home Assistant.
+3. Add the integration and enter the bridge URL and token. With Home Assistant
+   on the host network and the bridge on the same machine, the URL is
+   `http://127.0.0.1:8787`.
+4. In the automatic backup settings, tick **Proton Drive**.
 
-## Reste à faire
+## Development
 
-- Tests (pytest-homeassistant-custom-component).
-- Reconfiguration / réauthentification du jeton.
-- Retirer ensuite le timer systemd et `sensor.sauvegarde_hors_site` sur htpc.
+```bash
+pip install -r requirements_test.txt ruff
+ruff check custom_components tests
+pytest tests
+```
+
+The tests run the integration against an in-memory fake bridge
+(`tests/conftest.py`).
+
+## To do
+
+- Reconfiguration / re-authentication of the token.
