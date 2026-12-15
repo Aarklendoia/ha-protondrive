@@ -1,4 +1,4 @@
-"""Configuration de l'intégration Proton Drive."""
+"""Config flow for the Proton Drive integration."""
 
 from __future__ import annotations
 
@@ -8,12 +8,12 @@ import voluptuous as vol
 from homeassistant.config_entries import ConfigFlow, ConfigFlowResult
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
-from .client import BridgeClient, BridgeError
+from .client import BridgeAuthError, BridgeClient, BridgeError
 from .const import CONF_TOKEN, CONF_URL, DOMAIN
 
 SCHEMA = vol.Schema(
     {
-        vol.Required(CONF_URL, default="http://protondrive-bridge:8787"): str,
+        vol.Required(CONF_URL, default="http://127.0.0.1:8787"): str,
         vol.Required(CONF_TOKEN): str,
     }
 )
@@ -35,9 +35,9 @@ class ProtonDriveConfigFlow(ConfigFlow, domain=DOMAIN):
             )
             try:
                 await client.health()
-            except BridgeError:
+            except BridgeAuthError:
                 errors["base"] = "invalid_auth"
-            except OSError:
+            except BridgeError:
                 errors["base"] = "cannot_connect"
             else:
                 return self.async_create_entry(title="Proton Drive", data=user_input)

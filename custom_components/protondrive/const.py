@@ -1,4 +1,4 @@
-"""Constantes de l'intégration Proton Drive."""
+"""Constants of the Proton Drive integration."""
 
 from __future__ import annotations
 

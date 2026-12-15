@@ -1,4 +1,4 @@
-"""Intégration Proton Drive : agent de sauvegarde Home Assistant."""
+"""Proton Drive integration: a Home Assistant backup agent."""
 
 from __future__ import annotations
 
@@ -19,8 +19,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ProtonDriveConfigEntry) 
     )
     try:
         await client.health()
-    except (BridgeError, OSError) as err:
-        raise ConfigEntryNotReady(f"protondrive-bridge injoignable : {err}") from err
+    except BridgeError as err:
+        raise ConfigEntryNotReady(f"protondrive-bridge unavailable: {err}") from err
 
     entry.runtime_data = client
     _notify_backup_listeners(hass)
@@ -28,7 +28,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: ProtonDriveConfigEntry) 
     return True
 
 
-async def async_unload_entry(hass: HomeAssistant, entry: ProtonDriveConfigEntry) -> bool:
+async def async_unload_entry(
+    hass: HomeAssistant, entry: ProtonDriveConfigEntry
+) -> bool:
     return True
 
 

@@ -1,4 +1,4 @@
-"""Agent de sauvegarde Proton Drive."""
+"""Proton Drive backup agent."""
 
 from __future__ import annotations
 
@@ -19,7 +19,9 @@ from .const import DATA_BACKUP_AGENT_LISTENERS, DOMAIN
 
 
 async def async_get_backup_agents(hass: HomeAssistant) -> list[BackupAgent]:
-    entries: list[ProtonDriveConfigEntry] = hass.config_entries.async_loaded_entries(DOMAIN)
+    entries: list[ProtonDriveConfigEntry] = hass.config_entries.async_loaded_entries(
+        DOMAIN
+    )
     return [ProtonDriveBackupAgent(hass, entry) for entry in entries]
 
 
@@ -39,7 +41,7 @@ def async_register_backup_agents_listener(
 
 
 class ProtonDriveBackupAgent(BackupAgent):
-    """Envoie les sauvegardes vers Proton Drive via protondrive-bridge."""
+    """Stores backups on Proton Drive through protondrive-bridge."""
 
     domain = DOMAIN
 
@@ -57,9 +59,11 @@ class ProtonDriveBackupAgent(BackupAgent):
         **kwargs: Any,
     ) -> None:
         try:
-            await self._client.upload(backup.backup_id, backup.as_dict(), await open_stream())
+            await self._client.upload(
+                backup.backup_id, backup.as_dict(), await open_stream()
+            )
         except BridgeError as err:
-            raise BackupAgentError(f"Échec de l'envoi vers Proton Drive : {err}") from err
+            raise BackupAgentError(f"Upload to Proton Drive failed: {err}") from err
 
     async def async_download_backup(
         self, backup_id: str, **kwargs: Any
@@ -69,13 +73,13 @@ class ProtonDriveBackupAgent(BackupAgent):
         except BridgeNotFound as err:
             raise BackupNotFound from err
         except BridgeError as err:
-            raise BackupAgentError(f"Échec du téléchargement : {err}") from err
+            raise BackupAgentError(f"Download from Proton Drive failed: {err}") from err
 
     async def async_list_backups(self, **kwargs: Any) -> list[AgentBackup]:
         try:
             return [AgentBackup.from_dict(item) for item in await self._client.list()]
         except BridgeError as err:
-            raise BackupAgentError(f"Impossible de lister les sauvegardes : {err}") from err
+            raise BackupAgentError(f"Cannot list the backups: {err}") from err
 
     async def async_get_backup(self, backup_id: str, **kwargs: Any) -> AgentBackup:
         try:
@@ -91,4 +95,4 @@ class ProtonDriveBackupAgent(BackupAgent):
         except BridgeNotFound as err:
             raise BackupNotFound from err
         except BridgeError as err:
-            raise BackupAgentError(f"Échec de la suppression : {err}") from err
+            raise BackupAgentError(f"Delete on Proton Drive failed: {err}") from err

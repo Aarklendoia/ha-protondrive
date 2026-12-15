@@ -1,4 +1,4 @@
-"""Client HTTP pour protondrive-bridge."""
+"""HTTP client for protondrive-bridge."""
 
 from __future__ import annotations
 
@@ -10,76 +10,105 @@ from typing import Any
 import aiohttp
 
 CHUNK_SIZE = 1024 * 1024
+# Proton Drive transfers of a large backup can take a long time.
+TRANSFER_TIMEOUT = aiohttp.ClientTimeout(total=None, sock_read=3600)
 
 
 class BridgeError(Exception):
-    """Erreur renvoyée par le service."""
+    """Error returned by the bridge or while talking to it."""
+
+
+class BridgeConnectionError(BridgeError):
+    """The bridge cannot be reached."""
+
+
+class BridgeAuthError(BridgeError):
+    """The bridge rejected the token."""
 
 
 class BridgeNotFound(BridgeError):
-    """Sauvegarde introuvable."""
+    """Backup not found."""
+
+
+async def _check(resp: aiohttp.ClientResponse) -> None:
+    if resp.status < 400:
+        return
+    text = await resp.text()
+    resp.release()
+    if resp.status == 401:
+        raise BridgeAuthError(text or "unauthorized")
+    if resp.status == 404:
+        raise BridgeNotFound(text or "not found")
+    raise BridgeError(f"{resp.status}: {text}")
 
 
 class BridgeClient:
-    """Accès aux routes de protondrive-bridge."""
+    """Access to the protondrive-bridge routes."""
 
     def __init__(self, session: aiohttp.ClientSession, url: str, token: str) -> None:
         self._session = session
         self._url = url.rstrip("/")
         self._headers = {"Authorization": f"Bearer {token}"}
 
-    async def _check(self, resp: aiohttp.ClientResponse) -> None:
-        if resp.status == 404:
+    async def _request(
+        self,
+        method: str,
+        path: str,
+        *,
+        headers: dict[str, str] | None = None,
+        **kwargs: Any,
+    ) -> aiohttp.ClientResponse:
+        """Send a request and check its status; the caller releases the response."""
+        try:
+            resp = await self._session.request(
+                method,
+                f"{self._url}{path}",
+                headers={**self._headers, **(headers or {})},
+                **kwargs,
+            )
+        except (aiohttp.ClientError, TimeoutError) as err:
+            raise BridgeConnectionError(str(err) or type(err).__name__) from err
+        await _check(resp)
+        return resp
+
+    async def _json(self, path: str) -> Any:
+        resp = await self._request("GET", path)
+        try:
+            return await resp.json()
+        except (aiohttp.ClientError, TimeoutError, ValueError) as err:
+            raise BridgeError(f"invalid answer: {err}") from err
+        finally:
             resp.release()
-            raise BridgeNotFound
-        if resp.status >= 400:
-            text = await resp.text()
-            raise BridgeError(f"{resp.status} : {text}")
 
     async def health(self) -> None:
-        """Vérifie que le service répond et que le jeton est accepté."""
-        async with self._session.get(f"{self._url}/health") as resp:
-            await self._check(resp)
-        async with self._session.get(f"{self._url}/backups", headers=self._headers) as resp:
-            await self._check(resp)
+        """Check that the bridge answers and accepts the token."""
+        (await self._request("GET", "/health")).release()
+        (await self._request("GET", "/backups")).release()
 
     async def list(self) -> list[dict[str, Any]]:
-        async with self._session.get(f"{self._url}/backups", headers=self._headers) as resp:
-            await self._check(resp)
-            return await resp.json()
+        return await self._json("/backups")
 
     async def meta(self, backup_id: str) -> dict[str, Any]:
-        async with self._session.get(
-            f"{self._url}/backups/{backup_id}/meta", headers=self._headers
-        ) as resp:
-            await self._check(resp)
-            return await resp.json()
+        return await self._json(f"/backups/{backup_id}/meta")
 
     async def upload(
         self, backup_id: str, metadata: dict[str, Any], stream: AsyncIterator[bytes]
     ) -> None:
         meta = base64.b64encode(json.dumps(metadata).encode()).decode()
-        headers = {**self._headers, "X-Backup-Metadata": meta}
-        async with self._session.put(
-            f"{self._url}/backups/{backup_id}",
-            headers=headers,
+        resp = await self._request(
+            "PUT",
+            f"/backups/{backup_id}",
+            headers={"X-Backup-Metadata": meta},
             data=stream,
-            timeout=aiohttp.ClientTimeout(total=None, sock_read=3600),
-        ) as resp:
-            await self._check(resp)
+            timeout=TRANSFER_TIMEOUT,
+        )
+        resp.release()
 
     async def download(self, backup_id: str) -> AsyncIterator[bytes]:
-        """Ouvre le téléchargement ; lève BridgeNotFound avant le premier octet."""
-        resp = await self._session.get(
-            f"{self._url}/backups/{backup_id}",
-            headers=self._headers,
-            timeout=aiohttp.ClientTimeout(total=None, sock_read=3600),
+        """Open the download; raises BridgeNotFound before the first byte."""
+        resp = await self._request(
+            "GET", f"/backups/{backup_id}", timeout=TRANSFER_TIMEOUT
         )
-        try:
-            await self._check(resp)
-        except BaseException:
-            resp.release()
-            raise
 
         async def _iter() -> AsyncIterator[bytes]:
             try:
@@ -91,7 +120,4 @@ class BridgeClient:
         return _iter()
 
     async def delete(self, backup_id: str) -> None:
-        async with self._session.delete(
-            f"{self._url}/backups/{backup_id}", headers=self._headers
-        ) as resp:
-            await self._check(resp)
+        (await self._request("DELETE", f"/backups/{backup_id}")).release()
