@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.1](https://github.com/Aarklendoia/ha-protondrive/compare/v0.1.0...v0.1.1) (2026-12-15)
+
+
+### Bug Fixes
+
+* handle unreachable bridge and tell it apart from a rejected token ([fa63a7d](https://github.com/Aarklendoia/ha-protondrive/commit/fa63a7d4b8ac9a3a0919588db5dddcc0ffb0a236))
+
 ## [0.1.0](https://github.com/Aarklendoia/ha-protondrive/compare/v0.1.0...v0.1.0) (2026-12-15)
 
 
