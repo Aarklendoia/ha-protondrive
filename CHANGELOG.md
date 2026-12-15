@@ -6,5 +6,3 @@
 ### Miscellaneous Chores
 
 * première release ([2f49ed8](https://github.com/Aarklendoia/ha-protondrive/commit/2f49ed8ed98ee52c6568eeecf6eaab3c29d78ee8))
-
-## Changelog
