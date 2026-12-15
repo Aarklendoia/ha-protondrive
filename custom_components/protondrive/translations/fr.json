@@ -1,0 +1,21 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Proton Drive",
+        "description": "Adresse et jeton de votre service protondrive-bridge.",
+        "data": {
+          "url": "URL du service",
+          "token": "Jeton"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Impossible de joindre protondrive-bridge.",
+      "invalid_auth": "Le service a refusé le jeton."
+    },
+    "abort": {
+      "already_configured": "Ce service est déjà configuré."
+    }
+  }
+}
