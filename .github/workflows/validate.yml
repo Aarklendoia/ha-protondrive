@@ -23,13 +23,14 @@ jobs:
           # Not (yet) submitted to the HACS default list.
           ignore: brands
 
-  # No tests yet (see README): lint only. Add the pytest step with them.
-  lint:
+  tests:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.13"
-      - run: pip install ruff
-      - run: ruff check custom_components
+          python-version: "3.14"
+      - run: pip install -r requirements_test.txt ruff
+      - run: ruff check custom_components tests
+      - run: ruff format --check custom_components tests
+      - run: pytest tests
