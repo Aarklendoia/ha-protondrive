@@ -1,9 +1,13 @@
 {
   "domain": "protondrive",
   "name": "Proton Drive",
-  "codeowners": ["@Aarklendoia"],
+  "codeowners": [
+    "@Aarklendoia"
+  ],
   "config_flow": true,
-  "dependencies": ["backup"],
+  "dependencies": [
+    "backup"
+  ],
   "documentation": "https://github.com/Aarklendoia/ha-protondrive",
   "integration_type": "service",
   "iot_class": "local_polling",
