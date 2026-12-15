@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.0](https://github.com/Aarklendoia/ha-protondrive/compare/v0.1.1...v0.2.0) (2026-12-15)
+
+
+### Features
+
+* add a Proton Drive brand icon ([f4e2b47](https://github.com/Aarklendoia/ha-protondrive/commit/f4e2b47a4b2a365606937e5a6ae22f0fc58bb080))
+
 ## [0.1.1](https://github.com/Aarklendoia/ha-protondrive/compare/v0.1.0...v0.1.1) (2026-12-15)
 
 
