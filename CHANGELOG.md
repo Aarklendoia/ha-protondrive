@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.1](https://github.com/Aarklendoia/ha-protondrive/compare/v0.2.0...v0.2.1) (2026-12-17)
+
+
+### Bug Fixes
+
+* load the integration while Proton Drive is down ([#4](https://github.com/Aarklendoia/ha-protondrive/issues/4)) ([08a0d05](https://github.com/Aarklendoia/ha-protondrive/commit/08a0d051ea016220cc3e6707aa720070db65dc88))
+
 ## [0.2.0](https://github.com/Aarklendoia/ha-protondrive/compare/v0.1.1...v0.2.0) (2026-12-15)
 
 
