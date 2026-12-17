@@ -84,6 +84,23 @@ async def test_setup_not_ready(hass: HomeAssistant, bridge_client) -> None:
     assert entry.state is ConfigEntryState.SETUP_RETRY
 
 
+async def test_setup_while_proton_is_down(
+    hass: HomeAssistant, bridge_client, bridge
+) -> None:
+    bridge.fail = 502
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        data={CONF_URL: str(bridge_client.make_url("")), CONF_TOKEN: TOKEN},
+    )
+    entry.add_to_hass(hass)
+    with patch(
+        "custom_components.protondrive.async_get_clientsession",
+        return_value=bridge_client.session,
+    ):
+        assert await hass.config_entries.async_setup(entry.entry_id)
+    assert entry.state is ConfigEntryState.LOADED
+
+
 async def test_agent_identity(entry: MockConfigEntry, agent) -> None:
     assert agent.domain == DOMAIN
     assert agent.name == "Proton Drive"

@@ -67,6 +67,19 @@ async def test_bridge_failure(client: BridgeClient, bridge) -> None:
     assert not isinstance(err.value, (BridgeAuthError, BridgeNotFound))
 
 
+async def test_health_ignores_proton_outage(client: BridgeClient, bridge) -> None:
+    bridge.fail = 502
+    await client.health()
+
+
+async def test_health_with_older_bridge(client: BridgeClient, bridge) -> None:
+    bridge.has_auth = False
+    await client.health()
+    bridge.fail = 502
+    with pytest.raises(BridgeError, match="502"):
+        await client.health()
+
+
 @pytest.mark.usefixtures("socket_enabled")
 async def test_unreachable() -> None:
     async with aiohttp.ClientSession() as session:

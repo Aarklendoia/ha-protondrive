@@ -81,9 +81,18 @@ class BridgeClient:
             resp.release()
 
     async def health(self) -> None:
-        """Check that the bridge answers and accepts the token."""
+        """Check that the bridge answers and accepts the token.
+
+        Proton Drive itself is not reached, so that an outage on its side does
+        not keep the integration from loading: it shows when backups are
+        listed or transferred.
+        """
         (await self._request("GET", "/health")).release()
-        (await self._request("GET", "/backups")).release()
+        try:
+            (await self._request("GET", "/auth")).release()
+        except BridgeNotFound:
+            # Bridge older than the /auth route.
+            (await self._request("GET", "/backups")).release()
 
     async def list(self) -> list[dict[str, Any]]:
         return await self._json("/backups")
