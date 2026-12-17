@@ -27,12 +27,14 @@ class FakeBridge:
     def __init__(self) -> None:
         self.archives: dict[str, bytes] = {}
         self.metas: dict[str, dict[str, Any]] = {}
-        self.fail: int | None = None  # status forced on every protected route
+        self.fail: int | None = None  # status forced on the routes calling Proton
+        self.has_auth = True  # False: a bridge older than the /auth route
 
         self.app = web.Application(
             middlewares=[self._auth], client_max_size=64 * 1024 * 1024
         )
         self.app.router.add_get("/health", self._health)
+        self.app.router.add_get("/auth", self._auth_check)
         self.app.router.add_get("/backups", self._list)
         self.app.router.add_get("/backups/{id}/meta", self._meta)
         self.app.router.add_get("/backups/{id}", self._download)
@@ -45,12 +47,17 @@ class FakeBridge:
             return await handler(request)
         if request.headers.get("Authorization") != f"Bearer {TOKEN}":
             return web.Response(status=401)
+        if request.path == "/auth":
+            return await handler(request)
         if self.fail:
             return web.Response(status=self.fail, text="CLI failure")
         return await handler(request)
 
     async def _health(self, request: web.Request) -> web.Response:
         return web.Response(text="ok")
+
+    async def _auth_check(self, request: web.Request) -> web.Response:
+        return web.Response(status=204 if self.has_auth else 404)
 
     async def _list(self, request: web.Request) -> web.Response:
         return web.json_response(list(self.metas.values()))
