@@ -1,1 +1,6 @@
 pytest-homeassistant-custom-component
+# Home Assistant pins habluetooth in its bluetooth manifest, not in its package
+# metadata, so pip picks the latest one. habluetooth 10 dropped
+# util.recover_adapter, which the test plugin patches. Keep the version
+# Home Assistant itself uses.
+habluetooth==7.1.2
